@@ -86,9 +86,11 @@ python/
   add_game_links_to_schedule.py
 scripts/
   daily_mbb_scraper.sh         # CI entry point — per-season loop over 8 scrapers
+  check_scrape_log.sh          # Fails on "!!! SCRAPER FAILED" / push errors in a season log
 mbb/                           # Committed scraped output (consumed downstream)
 .github/workflows/
   hoopR_mbb_data_trigger.yaml  # Fires repository_dispatch on push
+  scrape_health.yml            # Red run when a pushed log records a failed scraper or push
 ```
 
 ## Daily Workflow
@@ -98,6 +100,13 @@ requested year range and, for each season, runs the seven scrapers
 sequentially then commits + pushes (a second commit pushes the per-season
 log under `logs/`). Each push fires `hoopR_mbb_data_trigger.yaml`, which
 dispatches `daily_mbb_data` to `hoopR-mbb-data`.
+
+- **A failed scraper turns `scrape-health` red, not the cron run**: the
+  wrapper still pushes what did scrape and exits 1 into its cron, where
+  nobody sees it. `.github/workflows/scrape_health.yml` runs
+  `scripts/check_scrape_log.sh` on each pushed season log and fails on its
+  `!!! SCRAPER FAILED` / `::error` lines (the 2026-12-03 schedules 403). It
+  does not cover a run that never starts or never pushes.
 
 - **Commit message format**: the script emits
   `"MBB Raw Updated (Start: $i End: $i)"`. The downstream
