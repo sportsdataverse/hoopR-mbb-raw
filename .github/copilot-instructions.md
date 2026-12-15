@@ -18,7 +18,7 @@ companion: `hoopR-mbb-data`.
 
 - Branch from `main`; `main` is the default and release branch.
 - The CI / cron entry point is
-  `scripts/daily_mbb_scraper.sh -s <START> -e <END> -r <true|false>`.
+  `scripts/daily_mbb_scraper.sh [-s <START> -e <END>] [-r <true|false>]`; without `-s`/`-e` it scrapes the league's current season (`--print-season` prints the resolved arguments and exits, no scrape).
 - Scrapers shell out to `sportsdataverse-py`. Fix ESPN parser bugs
   upstream there, not here.
 - Don't reorganize the `mbb/` output tree without aligning

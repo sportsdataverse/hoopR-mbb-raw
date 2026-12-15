@@ -37,6 +37,7 @@ season is `2025`).
 ```sh
 # Full daily flow for one or more seasons (CI entry point)
 bash scripts/daily_mbb_scraper.sh -s 2025 -e 2025 -r false
+bash scripts/daily_mbb_scraper.sh --print-season            # resolved season + flags, no scrape
 
 # Or call any scraper directly when iterating (deps are uv-managed;
 # bare python3 has none of them)
