@@ -85,6 +85,7 @@ python/
   espn_mbb_08_team_rosters_scrape.py # -> mbb/team_rosters/
   espn_mbb_09_player_core_scrape.py  # -> mbb/player_core/json/{athlete_id}.json
   add_game_links_to_schedule.py
+  scrape_common/outcomes.py          # finish_step(): a failed fetch makes the step exit 1
 scripts/
   daily_mbb_scraper.sh         # CI entry point — per-season loop over 8 scrapers
   check_scrape_log.sh          # Fails on "!!! SCRAPER FAILED" / push errors in a season log
@@ -108,6 +109,13 @@ dispatches `daily_mbb_data` to `hoopR-mbb-data`.
   `scripts/check_scrape_log.sh` on each pushed season log and fails on its
   `!!! SCRAPER FAILED` / `::error` lines (the 2026-12-03 schedules 403). It
   does not cover a run that never starts or never pushes.
+
+- **A failed fetch fails its step.** The per-key workers in steps 03, 04 and 06 to 09 return `ok`, `skip`,
+  `no_data` (HTTP 404, an answer), `refused` (an error body `write_payload` would not save) or
+  `err <cause>`. Collect those strings and end `main()` with `return finish_step(step, outcomes)`,
+  called through `sys.exit(main())`: it runs after the last season, so everything fetched is saved
+  and committed, and one `err` or `refused` makes the step exit 1. Dropping `fut.result()` made a
+  403 on every request look like a quiet day.
 
 - **Commit message format**: the script emits
   `"MBB Raw Updated (Start: $i End: $i)"`. The downstream
