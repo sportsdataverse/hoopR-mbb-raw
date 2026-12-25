@@ -104,12 +104,12 @@ Schedules start in 2001-02; the other files start when ESPN's own coverage does.
 
 | Folder or file | What it holds |
 |---|---|
-| `mbb/mbb_schedule_master.parquet` | Every game of every season, in one table |
+| `mbb/mbb_schedule_master.parquet` | Every season's schedule in one table: regular-season and postseason games only |
 | `mbb/schedules/` | One schedule per season, as `parquet` and `rds` |
 | `mbb/json/raw/` | Each game as ESPN returned it, one file per game id |
 | `mbb/json/final/` | Each game after cleaning: play-by-play, box scores and game details. The build reads these |
 | `mbb/game_rosters/` | Who was on each roster, by game |
-| `mbb/team_rosters/` | Team rosters, by season |
+| `mbb/team_rosters/` | Team rosters, by season. ESPN always sends the current roster, so each file is the roster on the day it was fetched |
 | `mbb/player_core/` | One file per player: name, position, size, birth date |
 | `mbb/player_season_stats/` | Season statistics by player |
 | `mbb/team_stats/` | Season statistics by team |
@@ -139,7 +139,9 @@ Other game ids are in `mbb/mbb_schedule_master.parquet`.
 | `bash scripts/daily_mbb_scraper.sh -s 2027 -e 2027 -r false` | The same for a range of seasons, skipping files already saved |
 | `bash scripts/daily_mbb_scraper.sh --print-season` | Prints the seasons it would scrape, and stops |
 
-- **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` fetches only what is missing, so use it to resume a run that stopped. It also keeps the saved schedule: if games were added since, refresh that first with `uv run python python/espn_mbb_01_schedules_scrape.py -s 2027 -e 2027 -r true`.
+- **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` skips files already saved, so use it to resume a run that stopped. A game counts as saved once its file is in `mbb/json/final/`: if a run died while writing one, delete that file first, and if only the raw file is missing, delete the final one to fetch both. It also keeps the saved schedule and never fetches a missing one: if games were added or a season has no schedule file, fetch its schedule first with `uv run python python/espn_mbb_01_schedules_scrape.py -s 2027 -e 2027 -r true`.
+- **Rosters:** ESPN ignores the season you ask for, so don't run a past season with `-r true` unless you mean to replace its saved rosters with today's.
+- **Player statistics** take their player ids from the published player box score release, so a player new to it appears only after that release is rebuilt.
 - **One dataset at a time:** each numbered script in `python/` takes the same `-s`, `-e` and `-r` options and doesn't commit.
 - **A push to `main` starts the data build** through `hoopR_mbb_data_trigger.yaml`. Put `[skip ci]` in the message of a commit that changes no data.
 
