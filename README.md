@@ -139,7 +139,7 @@ Other game ids are in `mbb/mbb_schedule_master.parquet`.
 | `bash scripts/daily_mbb_scraper.sh -s 2027 -e 2027 -r false` | The same for a range of seasons, skipping files already saved |
 | `bash scripts/daily_mbb_scraper.sh --print-season` | Prints the seasons it would scrape, and stops |
 
-- **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` fetches only what is missing, so use it to resume a run that stopped.
+- **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` fetches only what is missing, so use it to resume a run that stopped. It also keeps the saved schedule: if games were added since, refresh that first with `uv run python python/espn_mbb_01_schedules_scrape.py -s 2027 -e 2027 -r true`.
 - **One dataset at a time:** each numbered script in `python/` takes the same `-s`, `-e` and `-r` options and doesn't commit.
 - **A push to `main` starts the data build** through `hoopR_mbb_data_trigger.yaml`. Put `[skip ci]` in the message of a commit that changes no data.
 
@@ -242,11 +242,11 @@ Every numbered stage in `python/`:
   uv sync --frozen --dev
   uv run --no-sync pytest -q -m "not archive"
   uv run --no-sync ruff check python tests
-  for f in scripts/*.sh; do bash -n "$f"; done
+  (for f in scripts/*.sh; do bash -n "$f" || exit 1; done)
   ```
 
 - **Secrets (names only):** `SDV_GH_TOKEN` lets the trigger workflow start the build in [`hoopR-mbb-data`](https://github.com/sportsdataverse/hoopR-mbb-data).
-- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the commit and pull request rules; run the checks above instead of its R package steps.
 
 ## **The SportsDataverse**
 
