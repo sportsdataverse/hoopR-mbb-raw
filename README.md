@@ -1,15 +1,23 @@
-# hoopR-mbb-raw
+# **hoopR-mbb-raw** <a href='https://hoopR.sportsdataverse.org/'><img alt="hoopR hex logo" src='https://raw.githubusercontent.com/sportsdataverse/hoopR/main/logo.png' align="right" width="20%" min-width="100px"/></a>
 
-```mermaid
-  graph LR;
-    A[hoopR-mbb-raw]-->B[hoopR-mbb-data];
-    B[hoopR-mbb-data]-->C1[espn_mens_college_basketball_pbp];
-    B[hoopR-mbb-data]-->C2[espn_mens_college_basketball_team_boxscores];
-    B[hoopR-mbb-data]-->C3[espn_mens_college_basketball_player_boxscores];
+**Raw ESPN men's college basketball data: one JSON file per game plus schedules, rosters, standings and season statistics, saved daily in season and built into tables by `hoopR-mbb-data`.**
 
-```
+<!-- badges: start -->
 
-## hoopR ESPN MBB workflow diagram
+[![tests](https://img.shields.io/github/actions/workflow/status/sportsdataverse/hoopR-mbb-raw/tests.yml?branch=main&label=tests&logo=github&style=for-the-badge)](https://github.com/sportsdataverse/hoopR-mbb-raw/actions/workflows/tests.yml?query=branch%3Amain)
+[![orphan scripts](https://img.shields.io/github/actions/workflow/status/sportsdataverse/hoopR-mbb-raw/orphan_scripts.yml?branch=main&label=orphan%20scripts&logo=github&style=for-the-badge)](https://github.com/sportsdataverse/hoopR-mbb-raw/actions/workflows/orphan_scripts.yml?query=branch%3Amain)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-blue.svg?style=for-the-badge)](https://github.com/sportsdataverse/hoopR-mbb-raw/blob/main/LICENSE)
+[![Contributors](https://img.shields.io/github/contributors/sportsdataverse/hoopR-mbb-raw?style=for-the-badge)](https://github.com/sportsdataverse/hoopR-mbb-raw/graphs/contributors)
+[![GitHub stars](https://img.shields.io/github/stars/sportsdataverse/hoopR-mbb-raw?logo=github&style=for-the-badge)](https://github.com/sportsdataverse/hoopR-mbb-raw)
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
+
+<!-- badges: end -->
+
+## **hoopR ESPN MBB workflow diagram**
+
+This repository scrapes ESPN and stores what it returns, one JSON file per game.
+[`hoopR-mbb-data`](https://github.com/sportsdataverse/hoopR-mbb-data) compiles those files into one table per season and publishes them as
+GitHub releases on [`sportsdataverse-data`](https://github.com/sportsdataverse/sportsdataverse-data/releases).
 
 ```mermaid
   graph LR;
@@ -89,25 +97,53 @@ daily drivers (the `00` role); stage numbers are intended build order, not run o
 Stage numbers are stable cross-repo identifiers, so holes are expected —
 `05` (draft) is NBA-only and intentionally vacant on the MBB side.
 
-[hoopR-mbb-raw repository (source: ESPN)](https://github.com/sportsdataverse/hoopR-mbb-raw)
+## **What it produces**
 
-[hoopR-mbb-data repository (source: ESPN)](https://github.com/sportsdataverse/hoopR-mbb-data)
+The files are committed here. This repository publishes no releases. A season is the year it ends in: 2027 is 2026-27.
+Schedules start in 2001-02; the other files start when ESPN's own coverage does.
 
-[hoopR-nba-raw repository (source: ESPN)](https://github.com/sportsdataverse/hoopR-nba-raw)
+| Folder or file | What it holds |
+|---|---|
+| `mbb/mbb_schedule_master.parquet` | Every game of every season, in one table |
+| `mbb/schedules/` | One schedule per season, as `parquet` and `rds` |
+| `mbb/json/raw/` | Each game as ESPN returned it, one file per game id |
+| `mbb/json/final/` | Each game after cleaning: play-by-play, box scores and game details. The build reads these |
+| `mbb/game_rosters/` | Who was on each roster, by game |
+| `mbb/team_rosters/` | Team rosters, by season |
+| `mbb/player_core/` | One file per player: name, position, size, birth date |
+| `mbb/player_season_stats/` | Season statistics by player |
+| `mbb/team_stats/` | Season statistics by team |
+| `mbb/standings/` | Standings, by season |
 
-[hoopR-nba-data repository (source: ESPN)](https://github.com/sportsdataverse/hoopR-nba-data)
+## **Usage**
 
-[hoopR-nba-stats-raw repository (source: NBA Stats)](https://github.com/sportsdataverse/hoopR-nba-stats-raw)
+### **Use the data**
 
-[hoopR-nba-stats-data repository (source: NBA Stats)](https://github.com/sportsdataverse/hoopR-nba-stats-data)
+Most people want the finished tables, not these files. [`hoopR`](https://hoopR.sportsdataverse.org/) loads them in R, and
+[`sportsdataverse`](https://py.sportsdataverse.org/) loads them in Python. To read one stored game yourself:
 
-[ncaa-mbb-hoops-raw repository (source: stats.ncaa.org)](https://github.com/sportsdataverse/ncaa-mbb-hoops-raw)
+```python
+import requests
 
-[ncaa-mbb-hoops-data repository (source: stats.ncaa.org)](https://github.com/sportsdataverse/ncaa-mbb-hoops-data)
+base = "https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main"
+game = requests.get(f"{base}/mbb/json/final/401942284.json").json()
+```
 
-[hoopR-kp-data repository (source: KenPom, dormant)](https://github.com/sportsdataverse/hoopR-kp-data)
+Other game ids are in `mbb/mbb_schedule_master.parquet`.
 
-## Repository layout
+### **Run the scrapers**
+
+| Command | What it does |
+|---|---|
+| `bash scripts/daily_mbb_scraper.sh` | Scrapes every dataset for the current season, commits and **pushes** |
+| `bash scripts/daily_mbb_scraper.sh -s 2027 -e 2027 -r false` | The same for a range of seasons, skipping files already saved |
+| `bash scripts/daily_mbb_scraper.sh --print-season` | Prints the seasons it would scrape, and stops |
+
+- **Reprocess or recreate:** `-r true`, the default, asks ESPN for every file again. `-r false` fetches only what is missing, so use it to resume a run that stopped.
+- **One dataset at a time:** each numbered script in `python/` takes the same `-s`, `-e` and `-r` options and doesn't commit.
+- **A push to `main` starts the data build** through `hoopR_mbb_data_trigger.yaml`. Put `[skip ci]` in the message of a commit that changes no data.
+
+## **Repository layout**
 
 <!-- BEGIN GENERATED: layout -->
 
@@ -146,7 +182,7 @@ hoopR-mbb-raw/
 
 <!-- END GENERATED: layout -->
 
-## Reports & explainers
+## **Reports & explainers**
 
 <!-- BEGIN GENERATED: reports -->
 
@@ -156,7 +192,7 @@ hoopR-mbb-raw/
 
 <!-- END GENERATED: reports -->
 
-## Automation & status
+## **Automation & status**
 
 <!-- BEGIN GENERATED: status -->
 
@@ -168,7 +204,105 @@ hoopR-mbb-raw/
 
 <!-- END GENERATED: status -->
 
-## License
+## **Consumers**
+
+- **R:** [`hoopR`](https://hoopR.sportsdataverse.org/)
+- **Python:** [`sportsdataverse.mbb`](https://py.sportsdataverse.org/)
+
+Both load the tables that [`hoopR-mbb-data`](https://github.com/sportsdataverse/hoopR-mbb-data) builds from these files.
+
+Related repositories:
+
+- [hoopR-mbb-data repository (source: ESPN)](https://github.com/sportsdataverse/hoopR-mbb-data)
+- [hoopR-nba-raw repository (source: ESPN)](https://github.com/sportsdataverse/hoopR-nba-raw)
+- [hoopR-nba-data repository (source: ESPN)](https://github.com/sportsdataverse/hoopR-nba-data)
+- [hoopR-nba-stats-raw repository (source: NBA Stats)](https://github.com/sportsdataverse/hoopR-nba-stats-raw)
+- [hoopR-nba-stats-data repository (source: NBA Stats)](https://github.com/sportsdataverse/hoopR-nba-stats-data)
+- [ncaa-mbb-hoops-raw repository (source: stats.ncaa.org)](https://github.com/sportsdataverse/ncaa-mbb-hoops-raw)
+- [ncaa-mbb-hoops-data repository (source: stats.ncaa.org)](https://github.com/sportsdataverse/ncaa-mbb-hoops-data)
+
+## **Stage inventory**
+
+Every numbered stage in `python/`:
+
+- `python/espn_mbb_01_schedules_scrape.py`
+- `python/espn_mbb_02_pbp_scrape.py`
+- `python/espn_mbb_03_standings_scrape.py`
+- `python/espn_mbb_04_game_rosters_scrape.py`
+- `python/espn_mbb_06_player_stats_scrape.py`
+- `python/espn_mbb_07_team_stats_scrape.py`
+- `python/espn_mbb_08_team_rosters_scrape.py`
+- `python/espn_mbb_09_player_core_scrape.py`
+
+## **Maintainer setup**
+
+- **Python 3 with [uv](https://docs.astral.sh/uv/).** These are the checks `tests.yml` runs:
+
+  ```sh
+  uv sync --frozen --dev
+  uv run --no-sync pytest -q -m "not archive"
+  uv run --no-sync ruff check python tests
+  for f in scripts/*.sh; do bash -n "$f"; done
+  ```
+
+- **Secrets (names only):** `SDV_GH_TOKEN` lets the trigger workflow start the build in [`hoopR-mbb-data`](https://github.com/sportsdataverse/hoopR-mbb-data).
+- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## **The SportsDataverse**
+
+`hoopR-mbb-raw` is part of the [SportsDataverse](https://sportsdataverse.org/), a set of
+open-source packages for sports data. It stores the raw ESPN data behind the men's college basketball tables that `hoopR` and the Python package load.
+
+| Package | Sport / Scope |
+|---|---|
+| [**cfbfastR**](https://cfbfastR.sportsdataverse.org/) | College football |
+| [**hoopR**](https://hoopR.sportsdataverse.org/) | Men's basketball (NBA and NCAA) |
+| [**wehoop**](https://wehoop.sportsdataverse.org/) | Women's basketball (WNBA and NCAA) |
+| [**fastRhockey**](https://fastRhockey.sportsdataverse.org/) | Hockey (NHL and PWHL) |
+| [**baseballr**](https://billpetti.github.io/baseballr/) | Baseball (MLB, MiLB, NCAA) |
+| [**softballR**](https://github.com/sportsdataverse/softballR) | College softball |
+| [**oddsapiR**](https://oddsapiR.sportsdataverse.org/) | Sports betting odds |
+| [**recruitR**](https://recruitR.sportsdataverse.org/) | College football recruiting |
+| [**usfootballR**](https://usfootballR.sportsdataverse.org/) | US soccer |
+| [**cfbseedR**](https://cfbseedR.sportsdataverse.org/) · [**cfb4th**](https://cfb4th.sportsdataverse.org/) | CFB playoff simulation · fourth-down decisions |
+| [**cfbplotR**](https://cfbplotR.sportsdataverse.org/) · [**sdvplotR**](https://sdvplotR.sportsdataverse.org/) · [**sportyR**](https://sportyR.sportsdataverse.org/) | Logos, colors, tables · playing surfaces |
+| [**sportsdataverse-R**](https://r.sportsdataverse.org/) | Umbrella R metapackage |
+| [**sportsdataverse-py**](https://py.sportsdataverse.org/) · [**sportsdataverse.js**](https://js.sportsdataverse.org/) | Python and Node.js |
+
+See the full ecosystem at [sportsdataverse.org](https://sportsdataverse.org/).
+
+## **Follow the [SportsDataverse](https://x.com/SportsDataverse) on X and star this repo**
+
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
+
+[![GitHub stars](https://img.shields.io/github/stars/sportsdataverse/hoopR-mbb-raw.svg?color=eee&logo=github&style=for-the-badge&label=Star%20hoopR--mbb--raw&maxAge=2592000)](https://github.com/sportsdataverse/hoopR-mbb-raw)
+
+## **Our Authors**
+
+- [Saiem Gilani](https://x.com/saiemgilani)
+  <a href="https://x.com/saiemgilani" target="blank"><img src="https://img.shields.io/twitter/follow/saiemgilani?color=blue&label=%40saiemgilani&logo=x&style=for-the-badge" alt="@saiemgilani" /></a>
+  <a href="https://github.com/saiemgilani" target="blank"><img src="https://img.shields.io/github/followers/saiemgilani?color=eee&logo=Github&style=for-the-badge" alt="@saiemgilani" /></a>
+
+Contributors: Jason Lee, Billy Fryer and Ross Drucker.
+
+## **Code of Conduct**
+
+This project has a [Code of Conduct](CODE_OF_CONDUCT.md). By contributing, you agree to follow it.
+
+## **Citations**
+
+To cite this data in publications, please use:
+
+```bibtex
+@misc{hoopR_mbb_raw,
+  author = {Gilani, Saiem},
+  title = {hoopR-mbb-raw: raw ESPN men's college basketball data for the SportsDataverse},
+  url = {https://github.com/sportsdataverse/hoopR-mbb-raw},
+  year = {2023}
+}
+```
+
+## **License**
 
 The data in this repository and its releases is licensed under the [Creative Commons Attribution 4.0 International license (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); see [LICENSE](LICENSE). You may share and adapt SportsDataverse's part of it for any purpose, including commercially, as long as you give credit. Suggested credit: "Data: SportsDataverse (sportsdataverse.org), CC BY 4.0."
 
